@@ -1,0 +1,41 @@
+#main_window #main_window_toolbar {
+    background-color: #1f140f;
+    padding-left: 1px;
+}
+
+#main_window #main_window_toolbar button {
+    color: unset;
+    background-color: unset;
+    background-repeat: no-repeat;
+    background-position: center;
+    border-style: unset;
+    border-width: 0px;
+    border-radius: 0px;
+    min-width: 21px;
+    min-height: 21px;
+    padding: 0px 0px 0px 0px;
+}
+
+#main_window #main_window_toolbar button:hover {
+    border-style: unset;
+    border-width: 0px;
+    transition-property: unset;
+}
+
+#main_window #vsplit_button {
+    background-image: url("vsplit_button.png");
+}
+
+#main_window #hsplit_button {
+    background-image: url("hsplit_button.png");
+}
+
+#main_window #desplit_button {
+    background-image: url("desplit_button.png");
+}
+
+#main_window #select_button {
+    background-image: url("select_button.png");
+}
+
+@import url("select_window.css");

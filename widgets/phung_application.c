@@ -20,17 +20,38 @@ struct _PhungApplication
     GtkApplication parent;
 };
 
-G_DEFINE_TYPE (PhungApplication, phung_application, GTK_TYPE_APPLICATION)
+typedef struct _PhungApplicationPrivate PhungApplicationPrivate;
+
+struct _PhungApplicationPrivate
+{
+    GSettings *settings;
+    PhungMainWindow *main_window;
+};
+
+G_DEFINE_TYPE_WITH_PRIVATE (PhungApplication, phung_application, GTK_TYPE_APPLICATION)
 
 static void
 phung_application_init (PhungApplication *app) {
 }
 
+void phung_application_window_removed(GtkApplication *application, GtkWindow *window) {
+    PhungApplicationPrivate *priv = phung_application_get_instance_private(PHUNG_APPLICATION(application));
+    if (window == GTK_WINDOW(priv->main_window)) {
+        priv->main_window = NULL;
+    }
+    GTK_APPLICATION_CLASS(phung_application_parent_class)->window_removed(application, window);
+}
+
 static void
 phung_application_activate (GApplication *app) {
-    PhungMainWindow *main_window;
-    main_window = phung_main_window_new(PHUNG_APPLICATION(app));
-    gtk_window_present(GTK_WINDOW(main_window));
+    PhungApplicationPrivate *priv = phung_application_get_instance_private(PHUNG_APPLICATION(app));
+    priv->settings = g_settings_new("org.cctom.phungpj.settings");
+    priv->main_window = phung_main_window_new(PHUNG_APPLICATION(app));
+    gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(priv->main_window), FALSE);
+    gint32 default_width, default_height;
+    g_settings_get(priv->settings, "main-window-size", "(ii)", &default_width, &default_height);
+    gtk_window_set_default_size(GTK_WINDOW(priv->main_window), default_width, default_height);
+    gtk_window_present(GTK_WINDOW(priv->main_window));
 }
 
 static void
@@ -64,10 +85,24 @@ phung_application_startup (GApplication *app) {
 }
 
 static void
+phung_application_shutdown (GApplication *app) {
+    PhungApplicationPrivate *priv = phung_application_get_instance_private(PHUNG_APPLICATION(app));
+    if (priv->main_window != NULL) {
+        gint width, height;
+        gtk_window_get_size(GTK_WINDOW(priv->main_window), &width, &height);
+        g_settings_set(priv->settings, "main-window-size", "(ii)", width, height);
+    }
+    g_clear_object(&priv->settings);
+    G_APPLICATION_CLASS(phung_application_parent_class)->shutdown(app);
+}
+
+static void
 phung_application_class_init (PhungApplicationClass *class) {
     GApplicationClass *object_class = G_APPLICATION_CLASS (class);
     object_class->activate = phung_application_activate;
     object_class->startup = phung_application_startup;
+    object_class->shutdown = phung_application_shutdown;
+    GTK_APPLICATION_CLASS(class)->window_removed = phung_application_window_removed;
 }
 
 PhungApplication *

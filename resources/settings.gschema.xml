@@ -1,0 +1,7 @@
+<schemalist>
+  <schema id="org.cctom.phungpj.settings" path="/org/cctom/phungpj/settings/">
+    <key name="main-window-size" type="(ii)">
+      <default>(400, 300)</default>
+    </key>
+  </schema>
+</schemalist>
