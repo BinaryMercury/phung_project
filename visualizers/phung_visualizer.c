@@ -123,7 +123,7 @@ static void rastervalues_deinit(void) {
     glVertexAttribBinding(0, 0);\
     glVertexAttribBinding(1, (priv)->texture_coordinate_buffer);\
     glVertexAttrib2fv(2, (priv)->position);\
-    glVertexAttrib2f(3, (priv)->scale[0], (priv)->scale[1]);\
+    glVertexAttrib2fv(3, (priv)->scale);\
     glUniform1i(0, 0);\
 \
     glViewport(0, 0, (priv)->viewport_size, (priv)->viewport_size);\
@@ -171,13 +171,13 @@ void phung_visualizer_size_allocate(GtkWidget *widget, GtkAllocation *allocation
     }
     if (allocation->width > allocation->height) {
         priv->position[0] = (((priv->position[0] + 1.0F)/2.0F * priv->viewport_size + priv->window_x - x)/(float)allocation->width)*2.0F - 1.0F;
-        priv->position[1] = (((priv->position[1] + 1.0F)/2.0F * priv->viewport_size + priv->window_y - y)/(float)allocation->width)*2.0F - 1.0F;
+        priv->position[1] = -((-(priv->position[1] + 1.0F)/2.0F * priv->viewport_size + priv->window_y + priv->allocation_height - y - allocation->height)/(float)allocation->width)*2.0F - 1.0F;
         priv->scale[0] *= (float)priv->viewport_size/allocation->width;
         priv->scale[1] *= (float)priv->viewport_size/allocation->width;
         priv->viewport_size = allocation->width;
     } else {
         priv->position[0] = (((priv->position[0] + 1.0F)/2.0F * priv->viewport_size + priv->window_x - x)/(float)allocation->height)*2.0F - 1.0F;
-        priv->position[1] = (((priv->position[1] + 1.0F)/2.0F * priv->viewport_size + priv->window_y - y)/(float)allocation->height)*2.0F - 1.0F;
+        priv->position[1] = -((-(priv->position[1] + 1.0F)/2.0F * priv->viewport_size + priv->window_y + priv->allocation_height - y - allocation->height)/(float)allocation->height)*2.0F - 1.0F;
         priv->scale[0] *= (float)priv->viewport_size/allocation->height;
         priv->scale[1] *= (float)priv->viewport_size/allocation->height;
         priv->viewport_size = allocation->height;
@@ -290,14 +290,15 @@ phung_visualizer_init (PhungVisualizer *vis) {
     priv->ignored_value = -3.402823466e+38F;
 }
 
-static void
-phung_visualizer_dispose (GObject *object) {
+static void phung_visualizer_finalize(GObject *object) {
     PhungVisualizerPrivate *priv = phung_visualizer_get_instance_private(PHUNG_VISUALIZER(object));
 
     glDeleteRenderbuffers(1, &priv->renderbuffer_name);
     glDeleteTextures(1, &priv->texture_name);
     if (priv->data != NULL) {
         phung_data_source_cleanup(priv->data);
+        free(priv->data);
+        priv->data = NULL;
     }
 
     g_rastervalues_count--;
@@ -305,7 +306,7 @@ phung_visualizer_dispose (GObject *object) {
         rastervalues_deinit();
     }
 
-    G_OBJECT_CLASS(phung_visualizer_parent_class)->dispose(object);
+    G_OBJECT_CLASS(phung_visualizer_parent_class)->finalize(object);
 }
 
 typedef enum
@@ -360,7 +361,7 @@ static void
 phung_visualizer_class_init (PhungVisualizerClass *class) {
     GObjectClass *object_class = G_OBJECT_CLASS (class);
 
-    object_class->dispose = phung_visualizer_dispose;
+    object_class->finalize = phung_visualizer_finalize;
     object_class->set_property = phung_visualizer_set_property;
     object_class->get_property = phung_visualizer_get_property;
     GTK_WIDGET_CLASS(class)->draw = phung_visualizer_draw;
@@ -385,10 +386,6 @@ phung_visualizer_new (GdkGLContext *gl_context) {
                          gl_context,
                          NULL);
 }
-
-struct state_minmax {
-    float min, max;
-};
 
 void phung_visualizer_set_data(PhungVisualizer *visualizer, phung_data_source_t *data_source) {
     PhungVisualizerPrivate *priv = phung_visualizer_get_instance_private(visualizer);
